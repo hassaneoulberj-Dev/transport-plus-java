@@ -142,3 +142,8 @@ Compilation et opérations ciblées en base validées. Le parcours graphique et 
 Auteurs, établissement, module et année : à compléter avant diffusion. Le choix de licence pour le code du projet reste à confirmer par ses auteurs. Les dépendances conservent leurs propres notices ; leur présence ne fixe pas la licence du code de l’application.
 
 Les anciennes versions, exports contenant des données et documents personnels sont conservés hors du dépôt public. Rien n’a été publié automatiquement sur GitHub.
+
+
+## Contributions
+
+Pour signaler un problème ou proposer une amélioration, consulter le [guide de contribution](CONTRIBUTING.md), qui détaille les vérifications propres à ce projet.
