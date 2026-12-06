@@ -164,15 +164,55 @@ public class ReservationDAO {
         }
     }
     
+    /**
+     * Annule une réservation et restitue ses places au voyage, dans une seule
+     * transaction. Une réservation déjà annulée ou remboursée n'est pas modifiée,
+     * ce qui évite de restituer deux fois les mêmes places.
+     */
     public boolean annulerReservation(int reservationId) {
-        String sql = "UPDATE reservations SET statut = 'ANNULE' WHERE id = ?";
-        
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setInt(1, reservationId);
-            
-            return pstmt.executeUpdate() > 0;
+        String selectSql = "SELECT voyage_id, nombre_places, statut FROM reservations WHERE id = ? FOR UPDATE";
+        String cancelSql = "UPDATE reservations SET statut = 'ANNULE' WHERE id = ?";
+        String restoreSql = "UPDATE voyages SET places_disponibles = " +
+                            "LEAST(places_totales, places_disponibles + ?) WHERE id = ?";
+
+        try (Connection conn = DBConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                int voyageId;
+                int places;
+                try (PreparedStatement select = conn.prepareStatement(selectSql)) {
+                    select.setInt(1, reservationId);
+                    try (ResultSet rs = select.executeQuery()) {
+                        if (!rs.next()) {
+                            conn.rollback();
+                            return false;
+                        }
+                        String statut = rs.getString("statut");
+                        if ("ANNULE".equals(statut) || "REMBOURSE".equals(statut)) {
+                            conn.rollback();
+                            return false;
+                        }
+                        voyageId = rs.getInt("voyage_id");
+                        places = rs.getInt("nombre_places");
+                    }
+                }
+                try (PreparedStatement cancel = conn.prepareStatement(cancelSql)) {
+                    cancel.setInt(1, reservationId);
+                    cancel.executeUpdate();
+                }
+                try (PreparedStatement restore = conn.prepareStatement(restoreSql)) {
+                    restore.setInt(1, places);
+                    restore.setInt(2, voyageId);
+                    restore.executeUpdate();
+                }
+                conn.commit();
+                return true;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(true);
+            }
         } catch (SQLException e) {
             e.printStackTrace();
             return false;
