@@ -109,6 +109,13 @@ Le script compile avant chaque lancement. Pour compiler seulement :
 .\scripts\build.ps1
 ```
 
+Sous Linux ou macOS, utiliser les équivalents Bash :
+
+```bash
+./scripts/run.sh     # compile puis lance
+./scripts/test.sh    # compile puis exécute les tests autonomes
+```
+
 Le script utilise JAVA_HOME si défini, sinon java et javac disponibles dans le terminal. JAVA_HOME doit désigner un JDK 17 ou supérieur ; Java 11 ne suffit pas pour la cible de compilation choisie.
 
 ## Comptes de démonstration
@@ -120,6 +127,8 @@ Ces identifiants sont propres à l’application et ne sont pas ceux du serveur 
 | ADMIN | admin@example.test | DemoAdmin2026! |
 | CLIENT | client@example.test | DemoClient2026! |
 
+Les mots de passe sont stockés hachés (PBKDF2-HMAC-SHA256, sel aléatoire). Sur une base importée avant cette évolution, exécuter une fois `database/migration-001-password-hash.sql` : les anciens mots de passe en clair sont convertis automatiquement à la prochaine connexion réussie.
+
 Pour un premier essai, se connecter comme client, rechercher Meknes → Rabat à la date du voyage, puis réserver deux places. Le compte administrateur permet de consulter les données de démonstration.
 
 ## Organisation
@@ -129,13 +138,14 @@ src/com/transport/   code Java et polices de l’interface
 config/             modèle de configuration MySQL
 database/          structure SQL et données fictives
 lib/                pilote JDBC et notices
-scripts/            compilation et lancement
+scripts/            compilation, lancement et tests (PowerShell et Bash)
+tests/              tests autonomes sans dépendance externe
 docs/              comparaison des versions, validation et notice de police
 ```
 
 ## État du projet
 
-Compilation et opérations ciblées en base validées. Le parcours graphique et les reçus restent à vérifier visuellement. Les mots de passe applicatifs sont stockés en clair dans cette version académique ; ne pas y utiliser de vrais comptes. L’annulation ne restitue pas encore les places dans le DAO original.
+Compilation et opérations ciblées en base validées. Le parcours graphique et les reçus restent à vérifier visuellement. Les mots de passe applicatifs sont hachés ; l’annulation restitue les places du voyage dans une transaction. Il s’agit toujours d’un projet académique : ne pas y utiliser de vrais comptes.
 
 ## Contexte académique et droits
 

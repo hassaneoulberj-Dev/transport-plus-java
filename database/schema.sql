@@ -53,7 +53,7 @@ CREATE TABLE `users` (
   `nom` varchar(50) DEFAULT NULL,
   `prenom` varchar(50) DEFAULT NULL,
   `email` varchar(100) NOT NULL,
-  `password` varchar(100) NOT NULL,
+  `password` varchar(255) NOT NULL,
   `telephone` varchar(20) DEFAULT NULL,
   `cin` varchar(20) DEFAULT NULL,
   `role` enum('CLIENT','ADMIN') NOT NULL DEFAULT 'CLIENT',

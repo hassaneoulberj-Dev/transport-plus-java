@@ -1,6 +1,7 @@
 package com.transport.dao;
 
 import com.transport.models.User;
+import com.transport.security.PasswordHasher;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,21 +16,34 @@ public class UserDAO {
         
         try {
             conn = DBConnection.getConnection();
-            String sql = "SELECT * FROM users WHERE email = ? AND password = ? AND role = ?";
+            String sql = "SELECT * FROM users WHERE email = ? AND role = ?";
             stmt = conn.prepareStatement(sql);
             stmt.setString(1, email);
-            stmt.setString(2, password);
-            stmt.setString(3, role.toString());
+            stmt.setString(2, role.toString());
             
             rs = stmt.executeQuery();
             
             if (rs.next()) {
+                String stored = rs.getString("password");
+                if (!PasswordHasher.verify(password, stored)) {
+                    return Optional.empty();
+                }
+                if (PasswordHasher.needsRehash(stored)) {
+                    // Migration transparente des anciens mots de passe en clair
+                    stored = PasswordHasher.hash(password);
+                    try (PreparedStatement upd = conn.prepareStatement(
+                            "UPDATE users SET password = ? WHERE id = ?")) {
+                        upd.setString(1, stored);
+                        upd.setInt(2, rs.getInt("id"));
+                        upd.executeUpdate();
+                    }
+                }
                 User user = new User();
                 user.setId(rs.getInt("id"));
                 user.setNom(rs.getString("nom"));
                 user.setPrenom(rs.getString("prenom"));
                 user.setEmail(rs.getString("email"));
-                user.setPassword(rs.getString("password"));
+                user.setPassword(stored);
                 user.setTelephone(rs.getString("telephone"));
                 user.setCin(rs.getString("cin"));
                 user.setRole(User.UserRole.valueOf(rs.getString("role")));
@@ -105,7 +119,7 @@ public class UserDAO {
             pstmt.setString(5, user.getCin());
             
             if (user.getPassword() != null && !user.getPassword().isEmpty()) {
-                pstmt.setString(6, user.getPassword());
+                pstmt.setString(6, toStoredPassword(user.getPassword()));
                 pstmt.setInt(7, user.getId());
             } else {
                 pstmt.setInt(6, user.getId());
@@ -128,7 +142,7 @@ public class UserDAO {
             pstmt.setString(1, user.getNom());
             pstmt.setString(2, user.getPrenom());
             pstmt.setString(3, user.getEmail());
-            pstmt.setString(4, user.getPassword());
+            pstmt.setString(4, toStoredPassword(user.getPassword()));
             pstmt.setString(5, user.getTelephone());
             pstmt.setString(6, user.getCin());
             pstmt.setString(7, user.getRole().toString());
@@ -207,5 +221,10 @@ public class UserDAO {
         }
         
         return false;
+    }
+
+    /** Hache un mot de passe saisi ; une valeur déjà hachée est conservée telle quelle. */
+    private static String toStoredPassword(String password) {
+        return PasswordHasher.isHashed(password) ? password : PasswordHasher.hash(password);
     }
 }

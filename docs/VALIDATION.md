@@ -13,9 +13,14 @@
 - Chargement de la police Font Awesome.
 - Suppression de la base temporaire après les vérifications ; aucune base préexistante modifiée.
 
+## Vérifications ajoutées (hachage et annulation)
+
+- Tests autonomes de `PasswordHasher` (`scripts/test.sh`), exécutés aussi par la CI GitHub Actions.
+- Sur MariaDB locale : connexion des comptes de démonstration hachés, rejet d’un mauvais mot de passe, migration d’un mot de passe en clair à la connexion, création d’un compte, mise à jour du profil sans double hachage.
+- Réservation de deux places puis annulation : retour de 38 à 40 places ; une seconde annulation est refusée.
+
 ## Limites constatées et tests restants
 
-- Les mots de passe des comptes de l’application restent stockés en clair dans le modèle original. Les comptes fournis sont uniquement des comptes de démonstration.
-- L’annulation dans ReservationDAO change le statut sans restituer les places. La gestion du changement de statut et la concurrence sur les numéros de siège doivent être consolidées avant un usage réel.
+- La concurrence sur les numéros de siège doit être consolidée avant un usage réel.
 - Le parcours graphique complet, les formulaires, les statistiques et la mise en page des reçus PDF n’ont pas été testés de bout en bout.
 - L’application doit être présentée comme un mini-projet académique, pas comme un service de réservation prêt à exploiter.
